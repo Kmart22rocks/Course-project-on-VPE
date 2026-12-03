@@ -8,7 +8,7 @@
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     setWindowTitle("Система управления гостиничным комплексом");
-    resize(700, 520);
+    resize(760, 580);
 
     logic = new BookingLogic(this);
     tcpClient = new TcpClient(this);
@@ -18,11 +18,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     setCentralWidget(central);
     QVBoxLayout *mainLayout = new QVBoxLayout(central);
 
+    QLabel *infoLabel = new QLabel("Справка: укажите дату заезда и дату выезда для оформления брони и расчета стоимости.");
+    infoLabel->setStyleSheet("border: 1px solid #B0B0B0; padding: 6px; background-color: #E8E8E8; font-weight: bold;");
+    mainLayout->addWidget(infoLabel);
+
     QGroupBox *formGroup = new QGroupBox("Оформление бронирования и дополнительных услуг");
     QFormLayout *formLayout = new QFormLayout(formGroup);
 
     nameEdit = new QLineEdit();
-    nameEdit->setPlaceholderText("Например: Иванов Иван Иванович");
+    nameEdit->setPlaceholderText("Иванов Иван Иванович");
 
     roomCombo = new QComboBox();
     roomCombo->addItem("№101 - Стандарт (2500 руб/сут)", 2500.0);
@@ -65,16 +69,22 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     QGroupBox *historyGroup = new QGroupBox("История гостей (данные с TCP-сервера)");
     QVBoxLayout *historyLayout = new QVBoxLayout(historyGroup);
 
-    historyTable = new QTableWidget(0, 5);
-    historyTable->setHorizontalHeaderLabels({"ФИО гостя", "Номер", "Суток", "Доп. услуги", "Сумма"});
+    historyTable = new QTableWidget(0, 6);
+    historyTable->setHorizontalHeaderLabels({"ФИО гостя", "Номер", "Дата заезда", "Дата выезда", "Доп. услуги", "Сумма"});
     historyTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     historyTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    historyTable->setSelectionBehavior(QAbstractItemView::SelectRows);
+    historyTable->setSelectionMode(QAbstractItemView::SingleSelection);
     historyLayout->addWidget(historyTable);
+
+    QPushButton *deleteBtn = new QPushButton("Удалить выбранную бронь");
+    historyLayout->addWidget(deleteBtn);
 
     mainLayout->addWidget(historyGroup);
 
     connect(calcBtn, &QPushButton::clicked, this, &MainWindow::onCalculateClicked);
     connect(bookBtn, &QPushButton::clicked, this, &MainWindow::onBookClicked);
+    connect(deleteBtn, &QPushButton::clicked, this, &MainWindow::onDeleteClicked);
     connect(tcpClient, &TcpClient::historyReceived, this, &MainWindow::updateHistoryTable);
     connect(currencyApi, &CurrencyApi::rateUpdated, this, &MainWindow::onRateUpdated);
 
@@ -109,6 +119,18 @@ void MainWindow::onBookClicked() {
         QMessageBox::warning(this, "Ошибка", "Проверьте правильность введенных данных!");
         return;
     }
+
+    QString selectedRoom = roomCombo->currentText().split(" - ").first();
+    QStringList occupiedRooms;
+    for (int i = 0; i < historyTable->rowCount(); ++i) {
+        occupiedRooms << historyTable->item(i, 1)->text();
+    }
+
+    if (!logic->isRoomAvailable(selectedRoom, occupiedRooms)) {
+        QMessageBox::warning(this, "Ошибка", "Этот номер уже занят!");
+        return;
+    }
+
     onCalculateClicked();
 
     int days = logic->calculateDays(checkInDate->date(), checkOutDate->date());
@@ -126,13 +148,23 @@ void MainWindow::onBookClicked() {
 
     QJsonObject record;
     record["name"] = nameEdit->text().trimmed();
-    record["room"] = roomCombo->currentText().split(" - ").first();
-    record["days"] = days;
+    record["room"] = selectedRoom;
+    record["checkIn"] = checkInDate->date().toString("dd.MM.yyyy");
+    record["checkOut"] = checkOutDate->date().toString("dd.MM.yyyy");
     record["services"] = services.isEmpty() ? "Нет" : services.join(", ");
     record["total"] = QString("%1 руб. ($%2)").arg(totalRub).arg(totalUsd);
 
     tcpClient->sendBooking(record);
     nameEdit->clear();
+}
+
+void MainWindow::onDeleteClicked() {
+    int row = historyTable->currentRow();
+    if (row < 0) {
+        QMessageBox::warning(this, "Ошибка", "Выберите бронь для удаления!");
+        return;
+    }
+    tcpClient->deleteBooking(row);
 }
 
 void MainWindow::updateHistoryTable(const QJsonArray &history) {
@@ -142,8 +174,9 @@ void MainWindow::updateHistoryTable(const QJsonArray &history) {
         historyTable->insertRow(i);
         historyTable->setItem(i, 0, new QTableWidgetItem(obj["name"].toString()));
         historyTable->setItem(i, 1, new QTableWidgetItem(obj["room"].toString()));
-        historyTable->setItem(i, 2, new QTableWidgetItem(QString::number(obj["days"].toInt())));
-        historyTable->setItem(i, 3, new QTableWidgetItem(obj["services"].toString()));
-        historyTable->setItem(i, 4, new QTableWidgetItem(obj["total"].toString()));
+        historyTable->setItem(i, 2, new QTableWidgetItem(obj["checkIn"].toString()));
+        historyTable->setItem(i, 3, new QTableWidgetItem(obj["checkOut"].toString()));
+        historyTable->setItem(i, 4, new QTableWidgetItem(obj["services"].toString()));
+        historyTable->setItem(i, 5, new QTableWidgetItem(obj["total"].toString()));
     }
 }

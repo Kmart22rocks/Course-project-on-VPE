@@ -28,7 +28,15 @@ protected:
             while (socket->canReadLine()) {
                 QJsonDocument doc = QJsonDocument::fromJson(socket->readLine().trimmed());
                 if (doc.isObject()) {
-                    history.append(doc.object());
+                    QJsonObject obj = doc.object();
+                    if (obj["action"].toString() == "delete") {
+                        int idx = obj["index"].toInt();
+                        if (idx >= 0 && idx < history.size()) {
+                            history.removeAt(idx);
+                        }
+                    } else {
+                        history.append(obj);
+                    }
                     saveDatabase();
                     broadcastHistory();
                 }

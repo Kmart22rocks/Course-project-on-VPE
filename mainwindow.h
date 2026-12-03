@@ -20,6 +20,7 @@ public:
 private slots:
     void onCalculateClicked();
     void onBookClicked();
+    void onDeleteClicked();
     void updateHistoryTable(const QJsonArray &history);
     void onRateUpdated(double rate);
 

@@ -39,6 +39,13 @@ private slots:
         QCOMPARE(logic.convertToCurrency(9000.0, 90.0), 100.0);
         QCOMPARE(logic.convertToCurrency(9000.0, 0.0), 0.0);
     }
+
+    void testRoomAvailability() {
+        BookingLogic logic;
+        QStringList occupied = {"№101", "№201"};
+        QVERIFY(logic.isRoomAvailable("№102", occupied) == true);
+        QVERIFY(logic.isRoomAvailable("№101", occupied) == false);
+    }
 };
 
 QTEST_MAIN(TestBookingLogic)

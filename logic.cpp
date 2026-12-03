@@ -32,3 +32,7 @@ double BookingLogic::convertToCurrency(double amountRub, double rate) const {
     if (rate <= 0.0 || amountRub <= 0.0) return 0.0;
     return std::round((amountRub / rate) * 100.0) / 100.0;
 }
+
+bool BookingLogic::isRoomAvailable(const QString &room, const QStringList &occupiedRooms) const {
+    return !occupiedRooms.contains(room);
+}
