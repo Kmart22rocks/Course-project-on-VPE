@@ -13,14 +13,19 @@ class TcpClient : public QObject {
 public:
     explicit TcpClient(QObject *parent = nullptr);
     void connectToServer(const QString &host = "127.0.0.1", quint16 port = 5555);
+    bool isConnected() const;
     void sendBooking(const QJsonObject &bookingData);
     void deleteBooking(int index);
 
     signals:
         void historyReceived(const QJsonArray &history);
+    void statusChanged(const QString &text);
 
 private slots:
     void onReadyRead();
+    void onConnected();
+    void onDisconnected();
+    void onError();
 
 private:
     QTcpSocket *socket;
@@ -35,6 +40,7 @@ public:
 
     signals:
         void rateUpdated(double usdRate);
+    void rateFailed();
 
 private slots:
     void onReplyFinished(QNetworkReply *reply);

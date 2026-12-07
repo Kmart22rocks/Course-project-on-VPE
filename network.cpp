@@ -1,21 +1,29 @@
 #include "network.h"
 #include <QJsonDocument>
+#include <QTextStream>
 #include <QUrl>
 #include <QNetworkRequest>
 
 TcpClient::TcpClient(QObject *parent) : QObject(parent) {
     socket = new QTcpSocket(this);
     connect(socket, &QTcpSocket::readyRead, this, &TcpClient::onReadyRead);
+    connect(socket, &QTcpSocket::connected, this, &TcpClient::onConnected);
+    connect(socket, &QTcpSocket::disconnected, this, &TcpClient::onDisconnected);
+    connect(socket, &QTcpSocket::errorOccurred, this, &TcpClient::onError);
 }
 
 void TcpClient::connectToServer(const QString &host, quint16 port) {
     socket->connectToHost(host, port);
 }
 
+bool TcpClient::isConnected() const {
+    return socket->state() == QAbstractSocket::ConnectedState;
+}
+
 void TcpClient::sendJson(const QJsonObject &obj) {
-    if (socket->state() == QAbstractSocket::ConnectedState) {
-        QByteArray data = QJsonDocument(obj).toJson(QJsonDocument::Compact) + "\n";
-        socket->write(data);
+    if (isConnected()) {
+        QTextStream out(socket);
+        out << QJsonDocument(obj).toJson(QJsonDocument::Compact) << Qt::endl;
     }
 }
 
@@ -34,12 +42,23 @@ void TcpClient::deleteBooking(int index) {
 
 void TcpClient::onReadyRead() {
     while (socket->canReadLine()) {
-        QByteArray line = socket->readLine().trimmed();
-        QJsonDocument doc = QJsonDocument::fromJson(line);
+        QJsonDocument doc = QJsonDocument::fromJson(socket->readLine().trimmed());
         if (doc.isArray()) {
             emit historyReceived(doc.array());
         }
     }
+}
+
+void TcpClient::onConnected() {
+    emit statusChanged("Подключено к серверу");
+}
+
+void TcpClient::onDisconnected() {
+    emit statusChanged("Соединение с сервером потеряно");
+}
+
+void TcpClient::onError() {
+    emit statusChanged(QString("Ошибка соединения: %1").arg(socket->errorString()));
 }
 
 CurrencyApi::CurrencyApi(QObject *parent) : QObject(parent) {
@@ -53,10 +72,12 @@ void CurrencyApi::fetchUsdRate() {
 }
 
 void CurrencyApi::onReplyFinished(QNetworkReply *reply) {
+    double rate = 0.0;
     if (reply->error() == QNetworkReply::NoError) {
         QJsonDocument doc = QJsonDocument::fromJson(reply->readAll());
-        double rate = doc.object()["Valute"].toObject()["USD"].toObject()["Value"].toDouble();
-        if (rate > 0) emit rateUpdated(rate);
+        rate = doc.object()["Valute"].toObject()["USD"].toObject()["Value"].toDouble();
     }
+    if (rate > 0) emit rateUpdated(rate);
+    else          emit rateFailed();
     reply->deleteLater();
 }
