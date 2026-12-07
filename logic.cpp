@@ -1,6 +1,12 @@
 #include "logic.h"
 #include <cmath>
 
+namespace {
+    const double BREAKFAST_PER_DAY = 500.0;
+    const double PARKING_PER_DAY   = 300.0;
+    const double SPA_ONE_TIME      = 1500.0;
+}
+
 BookingLogic::BookingLogic(QObject *parent) : QObject(parent) {}
 
 bool BookingLogic::validateBooking(const QString &guestName, const QDate &checkIn, const QDate &checkOut) const {
@@ -18,10 +24,9 @@ double BookingLogic::calculateTotalRub(int days, double roomPricePerDay, bool ha
     if (days <= 0 || roomPricePerDay < 0) return 0.0;
 
     double dailyExtras = 0.0;
-    if (hasBreakfast) dailyExtras += 500.0;
-    if (hasParking)   dailyExtras += 300.0;
-
-    double oneTimeExtras = hasSpa ? 1500.0 : 0.0;
+    if (hasBreakfast) dailyExtras += BREAKFAST_PER_DAY;
+    if (hasParking)   dailyExtras += PARKING_PER_DAY;
+    double oneTimeExtras = hasSpa ? SPA_ONE_TIME : 0.0;
 
     double total = days * (roomPricePerDay + dailyExtras) + oneTimeExtras;
     emit calculationCompleted(total);
