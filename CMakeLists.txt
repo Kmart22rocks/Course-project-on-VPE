@@ -10,6 +10,9 @@ find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Network Test)
 add_executable(HotelServer main_server.cpp server.h)
 target_link_libraries(HotelServer PRIVATE Qt6::Core Qt6::Network)
 
+add_executable(HotelServer main_server.cpp server.h)
+target_link_libraries(HotelServer PRIVATE Qt6::Core Qt6::Network)
+
 add_executable(HotelClient
         main_client.cpp
         mainwindow.cpp mainwindow.h
