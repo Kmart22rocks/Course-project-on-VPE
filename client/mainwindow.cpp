@@ -1,11 +1,5 @@
 #include "mainwindow.h"
-#include <QVBoxLayout>
-#include <QHBoxLayout>
-#include <QFormLayout>
-#include <QGroupBox>
-#include <QHeaderView>
-#include <QMessageBox>
-#include <QStatusBar>
+#include <QtWidgets>
 
 namespace {
 struct Room { QString number; QString category; double price; };
@@ -24,47 +18,41 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     setWindowTitle("Система управления гостиничным комплексом");
     resize(760, 600);
 
-    logic = new BookingLogic(this);
-    tcpClient = new TcpClient(this);
-    currencyApi = new CurrencyApi(this);
-
-    QWidget *central = new QWidget(this);
+    auto *central = new QWidget(this);
     setCentralWidget(central);
-    QVBoxLayout *mainLayout = new QVBoxLayout(central);
+    auto *mainLayout = new QVBoxLayout(central);
 
-    QLabel *infoLabel = new QLabel("Справка: укажите дату заезда и дату выезда для оформления брони и расчета стоимости.");
+    auto *infoLabel = new QLabel("Справка: укажите дату заезда и дату выезда для оформления брони и расчета стоимости.");
     infoLabel->setStyleSheet("border: 1px solid #B0B0B0; padding: 6px; background-color: #E8E8E8; font-weight: bold;");
     mainLayout->addWidget(infoLabel);
 
     createForm(mainLayout);
     createHistory(mainLayout);
 
-    connect(tcpClient, &TcpClient::historyReceived, this, &MainWindow::updateHistoryTable);
-    connect(tcpClient, &TcpClient::statusChanged, this, &MainWindow::onStatusChanged);
-    connect(currencyApi, &CurrencyApi::rateUpdated, this, &MainWindow::onRateUpdated);
-    connect(currencyApi, &CurrencyApi::rateFailed, this, &MainWindow::onRateFailed);
+    connect(&tcpClient, &TcpClient::historyReceived, this, &MainWindow::updateHistoryTable);
+    connect(&tcpClient, &TcpClient::statusChanged, this, &MainWindow::onStatusChanged);
+    connect(&currencyApi, &CurrencyApi::rateUpdated, this, &MainWindow::onRateUpdated);
+    connect(&currencyApi, &CurrencyApi::rateFailed, this, &MainWindow::onRateFailed);
 
-    tcpClient->connectToServer();
-    currencyApi->fetchUsdRate();
+    tcpClient.connectToServer();
+    currencyApi.fetchUsdRate();
 }
 
 void MainWindow::createForm(QVBoxLayout *mainLayout) {
-    QGroupBox *formGroup = new QGroupBox("Оформление бронирования и дополнительных услуг");
-    QFormLayout *formLayout = new QFormLayout(formGroup);
+    auto *formGroup = new QGroupBox("Оформление бронирования и дополнительных услуг");
+    auto *formLayout = new QFormLayout(formGroup);
 
-    nameEdit = new QLineEdit();
+    nameEdit = new QLineEdit;
     nameEdit->setPlaceholderText("Иванов Иван Иванович");
 
-    roomCombo = new QComboBox();
+    roomCombo = new QComboBox;
     for (const Room &room : ROOMS) {
-        roomCombo->addItem(QString("%1 - %2 (%3 руб/сут)")
-                           .arg(room.number, room.category)
-                           .arg(room.price, 0, 'f', 0));
+        roomCombo->addItem(QString("%1 - %2 (%3 руб/сут)").arg(room.number, room.category).arg(room.price, 0, 'f', 0));
     }
 
     checkInDate = new QDateEdit(QDate::currentDate());
-    checkInDate->setCalendarPopup(true);
     checkOutDate = new QDateEdit(QDate::currentDate().addDays(2));
+    checkInDate->setCalendarPopup(true);
     checkOutDate->setCalendarPopup(true);
 
     breakfastCheck = new QCheckBox("Завтрак (+500 руб/сутки)");
@@ -85,9 +73,9 @@ void MainWindow::createForm(QVBoxLayout *mainLayout) {
     formLayout->addRow("Валюта:", rateLabel);
     formLayout->addRow("Расчет:", resultLabel);
 
-    QHBoxLayout *btnLayout = new QHBoxLayout();
-    QPushButton *calcBtn = new QPushButton("Рассчитать стоимость");
-    QPushButton *bookBtn = new QPushButton("Забронировать номер");
+    auto *calcBtn = new QPushButton("Рассчитать стоимость");
+    auto *bookBtn = new QPushButton("Забронировать номер");
+    auto *btnLayout = new QHBoxLayout;
     btnLayout->addWidget(calcBtn);
     btnLayout->addWidget(bookBtn);
     formLayout->addRow(btnLayout);
@@ -98,8 +86,8 @@ void MainWindow::createForm(QVBoxLayout *mainLayout) {
 }
 
 void MainWindow::createHistory(QVBoxLayout *mainLayout) {
-    QGroupBox *historyGroup = new QGroupBox("История гостей (данные с TCP-сервера)");
-    QVBoxLayout *historyLayout = new QVBoxLayout(historyGroup);
+    auto *historyGroup = new QGroupBox("История гостей (данные с TCP-сервера)");
+    auto *historyLayout = new QVBoxLayout(historyGroup);
 
     historyTable = new QTableWidget(0, 6);
     historyTable->setHorizontalHeaderLabels({"ФИО гостя", "Номер", "Дата заезда", "Дата выезда", "Доп. услуги", "Сумма"});
@@ -109,40 +97,37 @@ void MainWindow::createHistory(QVBoxLayout *mainLayout) {
     historyTable->setSelectionMode(QAbstractItemView::SingleSelection);
     historyLayout->addWidget(historyTable);
 
-    QPushButton *deleteBtn = new QPushButton("Удалить выбранную бронь");
+    auto *deleteBtn = new QPushButton("Удалить выбранную бронь");
     historyLayout->addWidget(deleteBtn);
     mainLayout->addWidget(historyGroup);
 
     connect(deleteBtn, &QPushButton::clicked, this, &MainWindow::onDeleteClicked);
 }
 
+void MainWindow::warn(const QString &text) {
+    QMessageBox::warning(this, "Ошибка", text);
+}
+
 bool MainWindow::inputIsValid() {
-    if (logic->validateBooking(nameEdit->text(), checkInDate->date(), checkOutDate->date())) {
-        return true;
-    }
-    QMessageBox::warning(this, "Ошибка", "Введите ФИО гостя и убедитесь, что дата выезда позже заезда!");
-    return false;
+    bool ok = logic.validateBooking(nameEdit->text(), checkInDate->date(), checkOutDate->date());
+    if (!ok) warn("Введите ФИО гостя и убедитесь, что дата выезда позже заезда!");
+    return ok;
 }
 
 bool MainWindow::serverIsConnected() {
-    if (tcpClient->isConnected()) return true;
-    QMessageBox::warning(this, "Ошибка", "Нет соединения с сервером! Запустите сервер и перезапустите клиент.");
-    return false;
+    bool ok = tcpClient.isConnected();
+    if (!ok) warn("Нет соединения с сервером! Запустите сервер и перезапустите клиент.");
+    return ok;
 }
 
 QString MainWindow::calculateTotal() {
     const Room &room = ROOMS[roomCombo->currentIndex()];
-    int days = logic->calculateDays(checkInDate->date(), checkOutDate->date());
-    double totalRub = logic->calculateTotalRub(days, room.price,
-                                               breakfastCheck->isChecked(),
-                                               parkingCheck->isChecked(),
-                                               spaCheck->isChecked());
-    double totalUsd = logic->convertToCurrency(totalRub, currentUsdRate);
-
+    int days = logic.calculateDays(checkInDate->date(), checkOutDate->date());
+    double totalRub = logic.calculateTotalRub(days, room.price, breakfastCheck->isChecked(),
+                                              parkingCheck->isChecked(), spaCheck->isChecked());
     QString rubText = QString::number(totalRub, 'f', 2);
-    QString usdText = QString::number(totalUsd, 'f', 2);
-    resultLabel->setText(QString("Итоговая стоимость: %1 руб. (%2 USD) за %3 сут.")
-                         .arg(rubText, usdText).arg(days));
+    QString usdText = QString::number(logic.convertToCurrency(totalRub, currentUsdRate), 'f', 2);
+    resultLabel->setText(QString("Итоговая стоимость: %1 руб. (%2 USD) за %3 сут.").arg(rubText, usdText).arg(days));
     return QString("%1 руб. ($%2)").arg(rubText, usdText);
 }
 
@@ -155,42 +140,35 @@ void MainWindow::onBookClicked() {
 
     const Room &room = ROOMS[roomCombo->currentIndex()];
     QStringList occupiedRooms;
-    for (int i = 0; i < historyTable->rowCount(); ++i) {
-        occupiedRooms << historyTable->item(i, 1)->text();
-    }
-    if (!logic->isRoomAvailable(room.number, occupiedRooms)) {
-        QMessageBox::warning(this, "Ошибка", "Этот номер уже занят!");
+    for (int i = 0; i < historyTable->rowCount(); ++i) occupiedRooms << historyTable->item(i, 1)->text();
+    if (!logic.isRoomAvailable(room.number, occupiedRooms)) {
+        warn("Этот номер уже занят!");
         return;
     }
     if (!serverIsConnected()) return;
 
     QString total = calculateTotal();
-
     QStringList services;
     if (breakfastCheck->isChecked()) services << "Завтрак";
-    if (parkingCheck->isChecked())   services << "Парковка";
-    if (spaCheck->isChecked())       services << "СПА";
+    if (parkingCheck->isChecked()) services << "Парковка";
+    if (spaCheck->isChecked()) services << "СПА";
 
-    QJsonObject record;
-    record["name"] = nameEdit->text().trimmed();
-    record["room"] = room.number;
-    record["checkIn"] = checkInDate->date().toString("dd.MM.yyyy");
-    record["checkOut"] = checkOutDate->date().toString("dd.MM.yyyy");
-    record["services"] = services.isEmpty() ? QString("Нет") : services.join(", ");
-    record["total"] = total;
-
-    tcpClient->sendBooking(record);
+    tcpClient.sendBooking({{"name", nameEdit->text().trimmed()},
+                           {"room", room.number},
+                           {"checkIn", checkInDate->date().toString("dd.MM.yyyy")},
+                           {"checkOut", checkOutDate->date().toString("dd.MM.yyyy")},
+                           {"services", services.isEmpty() ? QString("Нет") : services.join(", ")},
+                           {"total", total}});
     nameEdit->clear();
 }
 
 void MainWindow::onDeleteClicked() {
     int row = historyTable->currentRow();
     if (row < 0) {
-        QMessageBox::warning(this, "Ошибка", "Выберите бронь для удаления!");
+        warn("Выберите бронь для удаления!");
         return;
     }
-    if (!serverIsConnected()) return;
-    tcpClient->deleteBooking(row);
+    if (serverIsConnected()) tcpClient.deleteBooking(row);
 }
 
 void MainWindow::updateHistoryTable(const QJsonArray &history) {
@@ -209,8 +187,7 @@ void MainWindow::onRateUpdated(double rate) {
 }
 
 void MainWindow::onRateFailed() {
-    rateLabel->setText(QString("Курс не загружен, используется курс по умолчанию: 1 USD = %1 руб.")
-                       .arg(currentUsdRate, 0, 'f', 2));
+    rateLabel->setText(QString("Курс не загружен, используется курс по умолчанию: 1 USD = %1 руб.").arg(currentUsdRate, 0, 'f', 2));
 }
 
 void MainWindow::onStatusChanged(const QString &text) {

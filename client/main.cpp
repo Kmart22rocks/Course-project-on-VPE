@@ -3,7 +3,6 @@
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
-
     app.setStyle("Fusion");
     app.setStyleSheet(
         "QWidget { background-color: #F0F0F0; color: #000000; font-family: Segoe UI, sans-serif; }"
@@ -15,7 +14,6 @@ int main(int argc, char *argv[]) {
         "QCheckBox::indicator { border: 1px solid #000000; background-color: #F0F0F0; width: 14px; height: 14px; }"
         "QCheckBox::indicator:checked { background-color: #000000; }"
     );
-
     MainWindow w;
     w.show();
     return app.exec();

@@ -1,24 +1,20 @@
-#ifndef MAINWINDOW_H
-#define MAINWINDOW_H
-
+#pragma once
 #include <QMainWindow>
-#include <QLineEdit>
-#include <QComboBox>
-#include <QDateEdit>
-#include <QCheckBox>
-#include <QLabel>
-#include <QPushButton>
-#include <QTableWidget>
 #include "logic.h"
 #include "network.h"
 
 class QVBoxLayout;
+class QLineEdit;
+class QComboBox;
+class QDateEdit;
+class QCheckBox;
+class QLabel;
+class QTableWidget;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
 public:
     explicit MainWindow(QWidget *parent = nullptr);
-
 private slots:
     void onCalculateClicked();
     void onBookClicked();
@@ -27,29 +23,22 @@ private slots:
     void onRateUpdated(double rate);
     void onRateFailed();
     void onStatusChanged(const QString &text);
-
 private:
     void createForm(QVBoxLayout *mainLayout);
     void createHistory(QVBoxLayout *mainLayout);
+    void warn(const QString &text);
     bool inputIsValid();
     bool serverIsConnected();
     QString calculateTotal();
 
-    BookingLogic *logic;
-    TcpClient *tcpClient;
-    CurrencyApi *currencyApi;
+    BookingLogic logic;
+    TcpClient tcpClient;
+    CurrencyApi currencyApi;
     double currentUsdRate = 90.0;
-
     QLineEdit *nameEdit;
     QComboBox *roomCombo;
-    QDateEdit *checkInDate;
-    QDateEdit *checkOutDate;
-    QCheckBox *breakfastCheck;
-    QCheckBox *parkingCheck;
-    QCheckBox *spaCheck;
-    QLabel *rateLabel;
-    QLabel *resultLabel;
+    QDateEdit *checkInDate, *checkOutDate;
+    QCheckBox *breakfastCheck, *parkingCheck, *spaCheck;
+    QLabel *rateLabel, *resultLabel;
     QTableWidget *historyTable;
 };
-
-#endif

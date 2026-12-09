@@ -4,24 +4,22 @@
 
 class TestBookingLogic : public QObject {
     Q_OBJECT
+    BookingLogic logic;
 private slots:
     void testValidation() {
-        BookingLogic logic;
         QDate d1(2026, 5, 10);
         QDate d2(2026, 5, 15);
-        QVERIFY(logic.validateBooking("Иванов И.И.", d1, d2) == true);
-        QVERIFY(logic.validateBooking("", d1, d2) == false);
-        QVERIFY(logic.validateBooking("Петров", d2, d1) == false);
+        QVERIFY(logic.validateBooking("Иванов И.И.", d1, d2));
+        QVERIFY(!logic.validateBooking("", d1, d2));
+        QVERIFY(!logic.validateBooking("Петров", d2, d1));
     }
 
     void testCalculateDays() {
-        BookingLogic logic;
         QCOMPARE(logic.calculateDays(QDate(2026, 6, 1), QDate(2026, 6, 5)), 4);
         QCOMPARE(logic.calculateDays(QDate(2026, 6, 5), QDate(2026, 6, 1)), 0);
     }
 
     void testCalculateTotalAndSignal() {
-        BookingLogic logic;
         QSignalSpy spy(&logic, &BookingLogic::calculationCompleted);
         double total = logic.calculateTotalRub(3, 2500.0, true, true, true);
         QCOMPARE(total, 11400.0);
@@ -31,20 +29,17 @@ private slots:
     }
 
     void testCurrencyConversion() {
-        BookingLogic logic;
         QCOMPARE(logic.convertToCurrency(9000.0, 90.0), 100.0);
         QCOMPARE(logic.convertToCurrency(9000.0, 0.0), 0.0);
     }
 
     void testRoomAvailability() {
-        BookingLogic logic;
         QStringList occupied = {"№101", "№201"};
-        QVERIFY(logic.isRoomAvailable("№102", occupied) == true);
-        QVERIFY(logic.isRoomAvailable("№101", occupied) == false);
+        QVERIFY(logic.isRoomAvailable("№102", occupied));
+        QVERIFY(!logic.isRoomAvailable("№101", occupied));
     }
 
     void testValidationEdgeCases() {
-        BookingLogic logic;
         QDate d(2026, 5, 10);
         QVERIFY(!logic.validateBooking("   ", d, d.addDays(1)));
         QVERIFY(!logic.validateBooking("Иванов", QDate(), d));
@@ -53,7 +48,6 @@ private slots:
     }
 
     void testTotalEdgeCases() {
-        BookingLogic logic;
         QSignalSpy spy(&logic, &BookingLogic::calculationCompleted);
         QCOMPARE(logic.calculateTotalRub(2, -1.0, false, false, false), 0.0);
         QCOMPARE(spy.count(), 0);
@@ -65,14 +59,12 @@ private slots:
     }
 
     void testCurrencyEdgeCases() {
-        BookingLogic logic;
         QCOMPARE(logic.convertToCurrency(9000.0, -90.0), 0.0);
         QCOMPARE(logic.convertToCurrency(-100.0, 90.0), 0.0);
         QCOMPARE(logic.convertToCurrency(100.0, 3.0), 33.33);
     }
 
     void testRoomAvailabilityEmptyList() {
-        BookingLogic logic;
         QVERIFY(logic.isRoomAvailable("№101", QStringList()));
     }
 };
