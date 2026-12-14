@@ -22,10 +22,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     setCentralWidget(central);
     auto *mainLayout = new QVBoxLayout(central);
 
-    auto *infoLabel = new QLabel("Справка: укажите дату заезда и дату выезда для оформления брони и расчета стоимости.");
-    infoLabel->setStyleSheet("border: 1px solid #B0B0B0; padding: 6px; background-color: #E8E8E8; font-weight: bold;");
-    mainLayout->addWidget(infoLabel);
-
     createForm(mainLayout);
     createHistory(mainLayout);
 
